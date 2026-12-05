@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import datetime, timezone
 from sqlalchemy import Column, String
 from sqlmodel import SQLModel, Field
 
@@ -15,6 +15,6 @@ class UserDocument(SQLModel, table=True):
     filename: str
     content_type: str
     size_bytes: int
-    uploaded_at: datetime = Field(default_factory=datetime.utcnow)
+    uploaded_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
     status: str = Field(default="pending")  # pending, processing, completed, failed
     vector_count: int = Field(default=0)

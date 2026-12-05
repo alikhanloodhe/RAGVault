@@ -27,3 +27,5 @@ backend/qdrant_local_data/
 test_data/
 backend/test_data/
 
+backed-rag/
+*.mp4
