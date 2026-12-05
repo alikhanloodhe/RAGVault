@@ -3,7 +3,7 @@
 Welcome to the **Scalable RAG (Retrieval-Augmented Generation)** project! This repository contains a production-ready, highly optimized RAG application designed as a monorepo containing a high-performance **FastAPI** backend and a premium **React (Vite + TypeScript)** frontend dashboard.
 
 ### 🌐 Live Production Application
-*   **Production Frontend (Vercel):** [https://rag-chatbot-mocha-sigma.vercel.app/](https://rag-chatbot-mocha-sigma.vercel.app/)
+*   **Production Frontend (Vercel):** [https://ragvaultproj.vercel.app/](https://ragvaultproj.vercel.app)
 *   **Production Backend API (Hugging Face Spaces):** `https://alikhanlodhi-rag-project.hf.space`
 
 ---
