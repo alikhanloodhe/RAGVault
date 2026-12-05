@@ -1,15 +1,17 @@
 import logging
 import re
+
 from transformers import AutoTokenizer
 
 logger = logging.getLogger(__name__)
+
 
 class TextChunker:
     """Service to split raw text into token-bounded semantic chunks preserving sentence boundaries."""
 
     def __init__(self):
         """Initializes the TextChunker by loading the HuggingFace tokenizer for BGE-small.
-        
+
         Falls back to character-based heuristic token counts if the tokenizer is unavailable.
         """
         try:
@@ -49,10 +51,12 @@ class TextChunker:
             A list of strings representing the individual sentences.
         """
         # Split text by sentence-ending punctuation (. ! ?) followed by whitespace
-        sentences = re.split(r'(?<=[.!?])\s+', text)
+        sentences = re.split(r"(?<=[.!?])\s+", text)
         return [s.strip() for s in sentences if s.strip()]
 
-    def chunk_text(self, text: str, min_tokens: int = 300, max_tokens: int = 500, overlap_tokens: int = 50) -> list[str]:
+    def chunk_text(
+        self, text: str, min_tokens: int = 300, max_tokens: int = 500, overlap_tokens: int = 50
+    ) -> list[str]:
         """Segments raw text into overlapping token-bounded chunks.
 
         Maintains complete sentences where possible. If a single sentence is larger
@@ -68,7 +72,7 @@ class TextChunker:
             A list of string chunks.
         """
         # Normalize whitespace
-        text = re.sub(r'\s+', ' ', text).strip()
+        text = re.sub(r"\s+", " ", text).strip()
         sentences = self.split_into_sentences(text)
         if not sentences:
             return []
@@ -130,5 +134,6 @@ class TextChunker:
             chunks.append(" ".join(current_sentences))
 
         return chunks
+
 
 text_chunker = TextChunker()

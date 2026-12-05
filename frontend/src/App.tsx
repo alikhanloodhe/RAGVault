@@ -260,7 +260,7 @@ function App() {
     setIsSearching(true);
     if (apiStatus === 'connected') {
       try {
-        const res = await fetch(`${API_BASE_URL}/documents/query`, {
+        const res = await fetch(`${API_BASE_URL}/query`, {
           method: 'POST',
           headers: {
             ...authHeaders,

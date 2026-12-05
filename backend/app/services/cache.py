@@ -2,16 +2,18 @@ import logging
 import time
 
 import redis
+
 from app.core.config import settings
 
 logger = logging.getLogger(__name__)
+
 
 class CacheService:
     """Service providing caching functionality, falling back to in-memory cache if Redis is offline."""
 
     def __init__(self):
         """Initializes CacheService by attempting to connect to Redis.
-        
+
         If Redis connection fails and the application is not in production,
         falls back to a standard in-memory dictionary-based local cache.
         """
@@ -20,11 +22,7 @@ class CacheService:
         self._memory_cache: dict[str, tuple[str, float]] = {}
         try:
             if settings.REDIS_URL:
-                self.client = redis.Redis.from_url(
-                    settings.REDIS_URL,
-                    decode_responses=True,
-                    socket_timeout=2
-                )
+                self.client = redis.Redis.from_url(settings.REDIS_URL, decode_responses=True, socket_timeout=2)
             else:
                 # Connect to Redis using config values
                 self.client = redis.Redis(
@@ -32,7 +30,7 @@ class CacheService:
                     port=settings.REDIS_PORT,
                     password=settings.REDIS_PASSWORD,
                     decode_responses=True,
-                    socket_timeout=2
+                    socket_timeout=2,
                 )
             self.client.ping()
             self.backend = "redis"
@@ -112,5 +110,6 @@ class CacheService:
         if not self.client:
             raise RuntimeError("Redis client is not configured")
         return bool(self.client.ping())
+
 
 cache_service = CacheService()

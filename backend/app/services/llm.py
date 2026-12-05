@@ -1,22 +1,24 @@
 import logging
 
 from groq import Groq
+
 from app.core.config import settings
 
 logger = logging.getLogger(__name__)
+
 
 class LLMService:
     """Service interfacing with Groq API for generating answers based on retrieved context."""
 
     def __init__(self):
         """Initializes LLMService by setting up the Groq client.
-        
+
         Reads the GROQ_API_KEY from configuration settings and cleans extra formatting.
         """
         self.client = None
         if settings.GROQ_API_KEY:
             # Clean API key references of quotes or spaces
-            api_key = settings.GROQ_API_KEY.strip().replace('"', '').replace("'", "")
+            api_key = settings.GROQ_API_KEY.strip().replace('"', "").replace("'", "")
             self.client = Groq(api_key=api_key)
         else:
             logger.warning("GROQ_API_KEY not set; LLM completions are unavailable")
@@ -75,12 +77,9 @@ class LLMService:
         try:
             response = self.client.chat.completions.create(
                 model=settings.GROQ_MODEL,
-                messages=[
-                    {"role": "system", "content": system_message},
-                    {"role": "user", "content": user_message}
-                ],
+                messages=[{"role": "system", "content": system_message}, {"role": "user", "content": user_message}],
                 temperature=0.0,  # Enforce deterministic, factual output
-                max_tokens=1024
+                max_tokens=1024,
             )
             return response.choices[0].message.content
         except Exception:
@@ -94,5 +93,6 @@ class LLMService:
             True if Groq client is initialized, False otherwise.
         """
         return self.client is not None
+
 
 llm_service = LLMService()

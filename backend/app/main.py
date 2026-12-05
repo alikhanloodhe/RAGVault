@@ -5,15 +5,18 @@ applies CORS policies, and mounts API endpoints.
 """
 
 from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+
+from app.api.router import api_router
 from app.core.config import settings
 from app.core.logging import configure_logging
-from app.api.router import api_router
 from app.db.session import init_db
 
 # Configure JSON structured logging
 configure_logging()
+
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -22,11 +25,8 @@ async def lifespan(app: FastAPI):
     await init_db()
     yield
 
-app = FastAPI(
-    title=settings.PROJECT_NAME,
-    openapi_url=f"{settings.API_V1_STR}/openapi.json",
-    lifespan=lifespan
-)
+
+app = FastAPI(title=settings.PROJECT_NAME, openapi_url=f"{settings.API_V1_STR}/openapi.json", lifespan=lifespan)
 
 # Apply Cross-Origin Resource Sharing (CORS) rules
 app.add_middleware(
@@ -39,6 +39,7 @@ app.add_middleware(
 
 # Mount core API endpoints
 app.include_router(api_router, prefix=settings.API_V1_STR)
+
 
 @app.get("/")
 def root():

@@ -16,7 +16,7 @@ class ConfigTests(unittest.TestCase):
         settings = Settings(APP_ENV="production", CORS_ORIGINS="*")
 
         with self.assertRaises(ValueError):
-            settings.allowed_cors_origins
+            _ = settings.allowed_cors_origins
 
     def test_database_uri_is_built_from_local_postgres_settings(self):
         settings = Settings(
@@ -34,22 +34,12 @@ class ConfigTests(unittest.TestCase):
         )
 
     def test_database_uri_is_read_from_database_url(self):
-        settings = Settings(
-            DATABASE_URL="postgresql+asyncpg://user:pass@host:5432/db"
-        )
-        self.assertEqual(
-            settings.SQLALCHEMY_DATABASE_URI,
-            "postgresql+asyncpg://user:pass@host:5432/db"
-        )
+        settings = Settings(DATABASE_URL="postgresql+asyncpg://user:pass@host:5432/db")
+        self.assertEqual(settings.SQLALCHEMY_DATABASE_URI, "postgresql+asyncpg://user:pass@host:5432/db")
 
     def test_database_uri_converts_postgres_scheme(self):
-        settings = Settings(
-            DATABASE_URL="postgres://user:pass@host:5432/db"
-        )
-        self.assertEqual(
-            settings.SQLALCHEMY_DATABASE_URI,
-            "postgresql+asyncpg://user:pass@host:5432/db"
-        )
+        settings = Settings(DATABASE_URL="postgres://user:pass@host:5432/db")
+        self.assertEqual(settings.SQLALCHEMY_DATABASE_URI, "postgresql+asyncpg://user:pass@host:5432/db")
 
 
 if __name__ == "__main__":

@@ -1,12 +1,9 @@
 import unittest
-import warnings
 
-warnings.filterwarnings("ignore", category=DeprecationWarning)
-warnings.filterwarnings("ignore", message="Using `httpx` with `starlette.testclient`.*")
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from app.api.health import router as health_router
+from app.api.routes.health import router as health_router
 
 
 class ApiTests(unittest.TestCase):

@@ -1,28 +1,27 @@
 FROM python:3.10-slim
 
-# Set environment variables
+# uv binary, pinned to the version used to create uv.lock
+COPY --from=ghcr.io/astral-sh/uv:0.11.13 /uv /uvx /bin/
+
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
+    UV_COMPILE_BYTECODE=1 \
+    UV_LINK_MODE=copy \
+    UV_PYTHON_DOWNLOADS=never \
+    PATH="/app/.venv/bin:$PATH" \
     PORT=8000
 
 WORKDIR /app
 
-# Install system dependencies needed for compiling python packages if needed
-RUN apt-get update && apt-get install -y --no-install-recommends \
-    build-essential \
-    curl \
-    && rm -rf /var/lib/apt/lists/*
+# Install locked dependencies first so this layer is cached between code changes
+COPY pyproject.toml uv.lock ./
+RUN uv sync --frozen --no-dev
 
-# Install python dependencies
-COPY requirements.txt .
-RUN pip install --no-cache-dir --upgrade pip && \
-    pip install --no-cache-dir -r requirements.txt
-
-# Copy application code
+# Application code and database migrations (applied on startup)
+COPY alembic.ini ./
+COPY migrations ./migrations
 COPY app ./app
 
-# Expose port (metadata only, overridden by runtime environment variables)
 EXPOSE 8000
 
-# Start application dynamically bound to $PORT (default 8000)
 CMD ["sh", "-c", "uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000}"]

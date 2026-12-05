@@ -89,9 +89,7 @@ def create_access_token(subject: str | int, expires_delta: timedelta | None = No
     Returns:
         A signed JWT token string.
     """
-    expires_at = datetime.now(timezone.utc) + (
-        expires_delta or timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES)
-    )
+    expires_at = datetime.now(timezone.utc) + (expires_delta or timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES))
     header = {"alg": TOKEN_ALGORITHM, "typ": "JWT"}
     payload = {"sub": str(subject), "exp": int(expires_at.timestamp())}
 

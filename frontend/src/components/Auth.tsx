@@ -52,7 +52,7 @@ export default function Auth({ onAuthSuccess }: AuthProps) {
     const endpoint = isLogin ? 'login' : 'register';
 
     try {
-      const response = await fetch(`${API_BASE_URL}/documents/auth/${endpoint}`, {
+      const response = await fetch(`${API_BASE_URL}/auth/${endpoint}`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

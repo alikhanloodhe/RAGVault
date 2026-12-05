@@ -1,3 +1,12 @@
+# Local development stack: Postgres, Qdrant, Redis and the backend API.
+#
+#   docker compose up -d postgres qdrant redis   # services only; run the API with `uv run`
+#   docker compose up --build                    # everything, API on http://localhost:8000
+#
+# The backend container is configured only from the values below, never from
+# backend/.env, so it cannot reach production databases by accident.
+# Pass a Groq key from your shell: GROQ_API_KEY=... docker compose up
+
 services:
   postgres:
     image: postgres:16-alpine
@@ -10,9 +19,14 @@ services:
       POSTGRES_DB: rag_db
     volumes:
       - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d rag_db"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
 
   qdrant:
-    image: qdrant/qdrant:latest
+    image: qdrant/qdrant:v1.20.3
     container_name: rag-qdrant
     ports:
       - "6333:6333"
@@ -26,6 +40,30 @@ services:
     ports:
       - "6379:6379"
 
+  backend:
+    build: ./backend
+    container_name: rag-backend
+    ports:
+      - "8000:8000"
+    environment:
+      APP_ENV: development
+      CORS_ORIGINS: http://localhost:5173,http://127.0.0.1:5173
+      SECRET_KEY: local-dev-only-secret
+      DATABASE_URL: postgresql+asyncpg://postgres:postgres@postgres:5432/rag_db
+      QDRANT_URL: http://qdrant:6333
+      REDIS_URL: redis://redis:6379/0
+      GROQ_API_KEY: ${GROQ_API_KEY:-}
+    volumes:
+      - hfcache:/root/.cache/huggingface  # keeps the embedding model between restarts
+    depends_on:
+      postgres:
+        condition: service_healthy
+      qdrant:
+        condition: service_started
+      redis:
+        condition: service_started
+
 volumes:
   pgdata:
   qdrantdata:
+  hfcache:

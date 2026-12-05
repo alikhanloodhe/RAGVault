@@ -1,9 +1,11 @@
 import logging
 
 from qdrant_client import QdrantClient
+
 from app.core.config import settings
 
 logger = logging.getLogger(__name__)
+
 
 class RAGService:
     """Service handling interactions with the Qdrant vector database and hybrid search logic."""
@@ -28,16 +30,14 @@ class RAGService:
                 try:
                     if settings.QDRANT_URL:
                         self._client = QdrantClient(
-                            url=settings.QDRANT_URL,
-                            api_key=settings.QDRANT_API_KEY,
-                            timeout=2.0
+                            url=settings.QDRANT_URL, api_key=settings.QDRANT_API_KEY, timeout=2.0
                         )
                     else:
                         self._client = QdrantClient(
                             host=settings.QDRANT_HOST,
                             port=settings.QDRANT_PORT,
                             api_key=settings.QDRANT_API_KEY,
-                            timeout=2.0  # Fast timeout for testing
+                            timeout=2.0,  # Fast timeout for testing
                         )
                     self._client.get_collections()
                     logger.info(
@@ -71,7 +71,6 @@ class RAGService:
             self._client = QdrantClient(path="./qdrant_local_data")
         return self._client
 
-
     def ensure_collection(self, collection_name: str, size: int = 384):
         """Ensures that a Qdrant collection with the given name exists.
 
@@ -82,21 +81,19 @@ class RAGService:
             collection_name: The name of the vector collection.
             size: Dimension of the vectors (defaults to 384 for bge-small).
         """
-        from qdrant_client.models import Distance, VectorParams, PayloadSchemaType
+        from qdrant_client.models import Distance, PayloadSchemaType, VectorParams
+
         try:
             self.client.get_collection(collection_name)
         except Exception:
             self.client.create_collection(
-                collection_name=collection_name,
-                vectors_config=VectorParams(size=size, distance=Distance.COSINE)
+                collection_name=collection_name, vectors_config=VectorParams(size=size, distance=Distance.COSINE)
             )
 
         # Ensure payload index on user_id is created for filtering (strict mode support)
         try:
             self.client.create_payload_index(
-                collection_name=collection_name,
-                field_name="user_id",
-                field_schema=PayloadSchemaType.INTEGER
+                collection_name=collection_name, field_name="user_id", field_schema=PayloadSchemaType.INTEGER
             )
         except Exception:
             # If the index already exists or creation fails, we can proceed
@@ -112,14 +109,23 @@ class RAGService:
             payloads: List of dicts representing metadata payloads matching each vector.
         """
         from qdrant_client.models import PointStruct
+
         self.ensure_collection(collection_name)
-        points = [
-            PointStruct(id=ids[i], vector=vectors[i], payload=payloads[i])
-            for i in range(len(ids))
-        ]
-        self.client.upsert(
+        points = [PointStruct(id=ids[i], vector=vectors[i], payload=payloads[i]) for i in range(len(ids))]
+        self.client.upsert(collection_name=collection_name, points=points)
+
+    def delete_document_vectors(self, collection_name: str, document_id: int) -> None:
+        """Deletes every chunk vector that belongs to one document.
+
+        Args:
+            collection_name: Name of the vector collection.
+            document_id: Database ID of the document whose chunks are removed.
+        """
+        from qdrant_client.models import FieldCondition, Filter, MatchValue
+
+        self.client.delete(
             collection_name=collection_name,
-            points=points
+            points_selector=Filter(must=[FieldCondition(key="document_id", match=MatchValue(value=document_id))]),
         )
 
     def search(self, query: str, collection_name: str, limit: int = 5, user_id: int = None):
@@ -141,21 +147,16 @@ class RAGService:
                 - payload: The document metadata (including filename, text content).
         """
         from app.services.embeddings import embedding_service
+
         try:
             query_vector = embedding_service.get_embedding(query)
             self.ensure_collection(collection_name)
-            
+
             query_filter = None
             if user_id is not None:
-                from qdrant_client.models import Filter, FieldCondition, MatchValue
-                query_filter = Filter(
-                    must=[
-                        FieldCondition(
-                            key="user_id",
-                            match=MatchValue(value=user_id)
-                        )
-                    ]
-                )
+                from qdrant_client.models import FieldCondition, Filter, MatchValue
+
+                query_filter = Filter(must=[FieldCondition(key="user_id", match=MatchValue(value=user_id))])
 
             # 1. Retrieve all points matching user_id to run BM25 locally
             all_points = []
@@ -167,7 +168,7 @@ class RAGService:
                     limit=100,
                     offset=offset,
                     with_payload=True,
-                    with_vectors=False
+                    with_vectors=False,
                 )
                 records, offset = scroll_result
                 all_points.extend(records)
@@ -179,23 +180,21 @@ class RAGService:
 
             # 2. Run Dense vector search (get top 20 candidates)
             vector_hits = self.client.query_points(
-                collection_name=collection_name,
-                query=query_vector,
-                query_filter=query_filter,
-                limit=20
+                collection_name=collection_name, query=query_vector, query_filter=query_filter, limit=20
             ).points
 
             # 3. Run BM25 search (get top 20 candidates)
             import re
+
             from rank_bm25 import BM25Okapi
 
             def tokenize(text: str) -> list[str]:
-                cleaned = re.sub(r'[^\w\s]', '', text.lower())
+                cleaned = re.sub(r"[^\w\s]", "", text.lower())
                 return cleaned.split()
 
             point_map = {record.id: record for record in all_points}
             corpus = [tokenize(record.payload.get("text", "") if record.payload else "") for record in all_points]
-            
+
             bm25 = BM25Okapi(corpus)
             query_tokens = tokenize(query)
             bm25_scores = bm25.get_scores(query_tokens)
@@ -213,7 +212,7 @@ class RAGService:
                 rrf_scores[hit.id] = rrf_scores.get(hit.id, 0.0) + 1.0 / (k + (rank + 1))
 
             # Add BM25 search ranks
-            for rank, (doc_id, score) in enumerate(bm25_top_20):
+            for rank, (doc_id, _score) in enumerate(bm25_top_20):
                 rrf_scores[doc_id] = rrf_scores.get(doc_id, 0.0) + 1.0 / (k + (rank + 1))
 
             # Sort and select top candidates
@@ -229,14 +228,10 @@ class RAGService:
                             point = h
                             break
                 if point:
-                    results_list.append({
-                        "id": doc_id,
-                        "score": rrf_scores[doc_id],
-                        "payload": point.payload
-                    })
+                    results_list.append({"id": doc_id, "score": rrf_scores[doc_id], "payload": point.payload})
             return results_list
 
-        except Exception as e:
+        except Exception:
             if settings.is_production:
                 raise
 

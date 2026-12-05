@@ -18,11 +18,9 @@ This is the FastAPI backend for the Scalable RAG Project.
 
 ## Getting Started
 
-1. Initialize a virtual environment and sync packages:
+1. Install the pinned Python version and dependencies from `uv.lock`:
    ```bash
-   uv venv
-   source .venv/bin/activate
-   uv pip install -e .
+   uv sync
    ```
 
 2. Setup Environment Variables:
@@ -45,13 +43,28 @@ This is the FastAPI backend for the Scalable RAG Project.
 
 3. Run the development server:
    ```bash
-   uvicorn app.main:app --reload
+   uv run uvicorn app.main:app --reload
    ```
 
-4. Run the lightweight test suite:
+4. Run the tests and linter:
    ```bash
-   python -m unittest discover -s tests
+   uv run pytest
+   uv run ruff check .
    ```
+
+## Database migrations
+
+Schema changes go through Alembic (`migrations/`). The app runs `alembic upgrade head` on startup, so a deploy applies pending migrations automatically. Databases created before Alembic was added are stamped at the baseline revision `0001` on first start; no tables are changed.
+
+- After changing a model in `app/models/`: `uv run alembic revision --autogenerate -m "describe change"`, then review the generated file in `migrations/versions/`.
+- Apply locally: `uv run alembic upgrade head`.
+- Confirm models and migrations agree: `uv run alembic check`.
+
+## Managing dependencies
+
+- Add a package: `uv add <package>` (dev-only: `uv add --dev <package>`). This updates `pyproject.toml` and `uv.lock`.
+- Upgrade one package: `uv lock --upgrade-package <package>`, then `uv sync` and run the tests.
+- Commit `pyproject.toml` and `uv.lock` together. The production image installs exactly what `uv.lock` lists.
 
 The backend API documentation will be available at [http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs).
 
@@ -64,7 +77,7 @@ The backend API documentation will be available at [http://127.0.0.1:8000/docs](
 
 ## RAG Query Response
 
-`POST /api/v1/documents/query` returns a structured payload:
+`POST /api/v1/query` returns a structured payload (`GET /api/v1/search?query=...` runs retrieval only):
 ```json
 {
   "answer": "Grounded answer text",
@@ -100,8 +113,8 @@ Repeated user/query pairs are cached using a normalized query key and `QUERY_CAC
 
 1. Register or log in with:
    ```http
-   POST /api/v1/documents/auth/register
-   POST /api/v1/documents/auth/login
+   POST /api/v1/auth/register
+   POST /api/v1/auth/login
    ```
 
 2. The response includes:

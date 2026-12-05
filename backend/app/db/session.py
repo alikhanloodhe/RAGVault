@@ -1,59 +1,45 @@
+import asyncio
 import logging
+from collections.abc import AsyncIterator
 
-from sqlalchemy.ext.asyncio import create_async_engine
-from sqlalchemy.orm import sessionmaker
 from sqlalchemy import text
+from sqlalchemy.ext.asyncio import AsyncEngine, async_sessionmaker, create_async_engine
 from sqlmodel.ext.asyncio.session import AsyncSession
-from sqlmodel import SQLModel
+
 from app.core.config import settings
 
 logger = logging.getLogger(__name__)
 
-DATABASE_URL = settings.SQLALCHEMY_DATABASE_URI
+engine: AsyncEngine = create_async_engine(settings.SQLALCHEMY_DATABASE_URI, echo=False)
+_sessionmaker = async_sessionmaker(engine, class_=AsyncSession, expire_on_commit=False)
 
-postgres_engine = create_async_engine(DATABASE_URL, echo=False, future=True)
-engine = postgres_engine
 
-async def init_db():
-    """Initializes the database connection engine and registers metadata schemas.
-
-    Tests the database connectivity, falling back or raising errors if PostgreSQL 
-    cannot be reached. Then creates all database tables declared by SQLModel.
-    """
-    global engine
+async def init_db() -> None:
+    """Verifies the database is reachable, then applies pending Alembic migrations."""
     try:
-        # Run a simple query to verify postgres connection
-        async with postgres_engine.connect() as conn:
+        async with engine.connect() as conn:
             await conn.execute(text("SELECT 1"))
-        engine = postgres_engine
         logger.info("Database connected", extra={"backend": "postgresql"})
     except Exception as e:
-        raise RuntimeError("Local PostgreSQL database is required and could not be reached") from e
+        raise RuntimeError("PostgreSQL database is required and could not be reached") from e
 
-    # Generate tables
-    async with engine.begin() as conn:
-        # Avoid import cycles by importing models inside if needed
-        # But SQLModel.metadata.create_all will register all imported subclasses of SQLModel
-        from app.models.models import UserDocument
-        await conn.run_sync(SQLModel.metadata.create_all)
+    from app.db.migrations import run_migrations
 
-def get_engine():
-    """Retrieves the active global SQLAlchemy async database engine.
+    # Alembic's command API is synchronous and starts its own event loop in env.py
+    await asyncio.to_thread(run_migrations)
 
-    Returns:
-        The active database Engine.
-    """
-    global engine
+
+def get_engine() -> AsyncEngine:
+    """Returns the application's async database engine."""
     return engine
 
-async def get_session() -> AsyncSession:
-    """FastAPI dependency yielding an active database session.
 
-    Yields:
-        An active SQLModel AsyncSession instance.
-    """
-    async_session = sessionmaker(
-        get_engine(), class_=AsyncSession, expire_on_commit=False
-    )
-    async with async_session() as session:
+def get_sessionmaker() -> async_sessionmaker[AsyncSession]:
+    """Returns the session factory, for code that runs outside a request (e.g. background jobs)."""
+    return _sessionmaker
+
+
+async def get_session() -> AsyncIterator[AsyncSession]:
+    """FastAPI dependency yielding a database session for one request."""
+    async with _sessionmaker() as session:
         yield session

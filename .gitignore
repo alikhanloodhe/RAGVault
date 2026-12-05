@@ -29,3 +29,5 @@ backend/test_data/
 
 backed-rag/
 *.mp4
+.pytest_cache/
+.ruff_cache/

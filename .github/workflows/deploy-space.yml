@@ -5,8 +5,11 @@ on:
     branches: [main]
     paths:
       - "backend/app/**"
-      - "backend/requirements.txt"
-      - "Dockerfile"
+      - "backend/pyproject.toml"
+      - "backend/uv.lock"
+      - "backend/Dockerfile"
+      - "backend/alembic.ini"
+      - "backend/migrations/**"
       - "deploy/hf-space/**"
       - ".github/workflows/deploy-space.yml"
   workflow_dispatch:
@@ -23,10 +26,10 @@ jobs:
 
       - name: Build the Space bundle
         run: |
-          mkdir -p space/backend
-          cp Dockerfile space/
-          cp backend/requirements.txt space/backend/
-          cp -r backend/app space/backend/app
+          mkdir -p space
+          cp backend/Dockerfile backend/pyproject.toml backend/uv.lock backend/alembic.ini space/
+          cp -r backend/app space/app
+          cp -r backend/migrations space/migrations
           cp deploy/hf-space/README.md space/README.md
           find space -name '__pycache__' -prune -exec rm -rf {} +
           find space -type f | sort

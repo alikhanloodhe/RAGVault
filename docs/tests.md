@@ -9,13 +9,13 @@ This document describes the design, coverage, and running instructions for the u
 The backend unit tests are designed with **strict isolation** in mind:
 *   **Zero External Network Calls**: Database layers, vector stores, and cache backends are fully mocked or fall back to mock memory drivers to ensure tests run fast and deterministically.
 *   **Fast Execution**: The test suite executes in less than 11 seconds.
-*   **Framework**: Uses Python's standard `unittest` framework.
+*   **Framework**: Tests are written with Python's `unittest` and run with `pytest` (configured in `backend/pyproject.toml`).
 
 ---
 
 ## 2. Test Cases Overview
 
-The test cases are located in the [backend/tests/](file:///Users/alikhanlodhi/Documents/Projects/Scalable-RAG-Project/backend/tests) folder:
+The test cases are located in the [backend/tests/](../backend/tests) folder:
 
 ### A. API Liveness Check (`test_api.py`)
 *   **Purpose**: Validates the `/api/v1/health` liveness endpoint.
@@ -65,7 +65,7 @@ Ensure you have activated the virtual environment and installed the dependencies
 ```bash
 cd backend
 source .venv/bin/activate
-python -m unittest discover -s tests
+uv run pytest
 ```
 
 ### Expected Output

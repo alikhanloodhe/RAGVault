@@ -1,16 +1,18 @@
 import logging
 
 from sentence_transformers import SentenceTransformer
+
 from app.core.config import settings
 
 logger = logging.getLogger(__name__)
+
 
 class EmbeddingService:
     """Service to generate vector embeddings for text chunks using SentenceTransformers."""
 
     def __init__(self):
         """Initializes the EmbeddingService by loading the local SentenceTransformer model.
-        
+
         Falls back to a mock handler in non-production environments if the loading fails.
         """
         self.model_name = "BAAI/bge-small-en-v1.5"
@@ -43,7 +45,7 @@ class EmbeddingService:
 
             # Return dummy 384-dimensional vectors for robustness in local testing
             return [[0.01 * (i % 10) for i in range(384)] for _ in texts]
-        
+
         # BGE models benefit from normalisation for cosine similarity
         embeddings = self.model.encode(texts, normalize_embeddings=True)
         return embeddings.tolist()
@@ -53,7 +55,7 @@ class EmbeddingService:
 
         Args:
             text: The string content to embed.
-            is_query: Flag indicating if the text is a search query. If True and 
+            is_query: Flag indicating if the text is a search query. If True and
                       a BGE model is used, prepends the asymmetric search instruction.
 
         Returns:
@@ -70,5 +72,6 @@ class EmbeddingService:
             True if the model is ready, False otherwise.
         """
         return self.model is not None
+
 
 embedding_service = EmbeddingService()
