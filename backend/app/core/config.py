@@ -87,7 +87,8 @@ class Settings(BaseSettings):
 
     # Groq configuration
     GROQ_API_KEY: str | None = None
-    GROQ_MODEL: str = "llama-3.1-8b-instant"
+    # llama-3.1-8b-instant was shut down by Groq on 2026-08-16; see console.groq.com/docs/deprecations
+    GROQ_MODEL: str = "openai/gpt-oss-20b"
 
 
 settings = Settings()
