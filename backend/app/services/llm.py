@@ -26,8 +26,7 @@ class LLMService:
     def generate_answer(self, query: str, context_items: list[dict]) -> str:
         """Synthesizes an answer grounded in the retrieved document context.
 
-        Submits a strictly bounded prompt to Groq (using llama-3.1-8b-instant or configuration
-        defaults) with a temperature of 0.0 to prevent hallucinations.
+        Submits a strictly bounded prompt to Groq (settings.GROQ_MODEL) with a temperature of 0.0.
 
         Args:
             query: The user's input question.
@@ -74,17 +73,31 @@ class LLMService:
             f"Answer with compact citation markers only:"
         )
 
+        request: dict = {
+            "model": settings.GROQ_MODEL,
+            "messages": [{"role": "system", "content": system_message}, {"role": "user", "content": user_message}],
+            "temperature": 0.0,  # Enforce deterministic, factual output
+            "max_completion_tokens": 2048,
+        }
+        if settings.GROQ_MODEL.startswith("openai/gpt-oss"):
+            # Reasoning models spend completion tokens on thinking first; keep it short and out of the answer.
+            request["reasoning_effort"] = "low"
+            request["include_reasoning"] = False
+
         try:
-            response = self.client.chat.completions.create(
-                model=settings.GROQ_MODEL,
-                messages=[{"role": "system", "content": system_message}, {"role": "user", "content": user_message}],
-                temperature=0.0,  # Enforce deterministic, factual output
-                max_tokens=1024,
-            )
-            return response.choices[0].message.content
+            response = self.client.chat.completions.create(**request)
         except Exception:
-            logger.exception("LLM completion failed")
+            logger.exception("LLM completion failed", extra={"model": settings.GROQ_MODEL})
             return "I could not generate an answer right now. Please try again later."
+
+        answer = (response.choices[0].message.content or "").strip()
+        if not answer:
+            logger.warning(
+                "LLM returned an empty answer",
+                extra={"model": settings.GROQ_MODEL, "finish_reason": response.choices[0].finish_reason},
+            )
+            return "I could not generate an answer right now. Please try again later."
+        return answer
 
     def is_configured(self) -> bool:
         """Checks if the Groq LLM API is configured.

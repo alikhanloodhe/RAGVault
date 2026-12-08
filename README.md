@@ -57,7 +57,7 @@ Scalable-RAG-Project/
 3.  **Metadata Registry**: Managed **PostgreSQL** mapping relational tables for user profiles, document statuses, file metadata, and vector offsets.
 4.  **Vector Database**: **Qdrant** (cloud and local disk fallback) performing sparse keyword (BM25) and dense vector (BGE semantic) hybrid search.
 5.  **Reranking Engine**: **Reciprocal Rank Fusion (RRF)** merging sparse and dense candidate ranks locally to produce high-relevance search contexts.
-6.  **LLM Synthesizer**: **Groq API** running `llama-3.1-8b-instant` for rapid grounded response synthesis.
+6.  **LLM Synthesizer**: **Groq API** running `openai/gpt-oss-20b` (configurable via `GROQ_MODEL`) for rapid grounded response synthesis.
 7.  **Latency Cache**: **Redis** caching repeated semantic queries by namespace, ensuring sub-10ms response times for repeat client questions.
 
 ---
